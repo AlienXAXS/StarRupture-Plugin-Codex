@@ -93,7 +93,7 @@ namespace CodexUI
 		// Row of the search dropdown that Enter opens, counting recipes first,
 		// then buildings. Reset to the top result by every new search; moved
 		// by the Up/Down keys and by the mouse.
-		int g_searchHighlight = 0;
+		int g_searchHighlight = -1; // -1: the first row that opens something
 
 		// Last mouse position the search box saw, so a resting cursor doesn't
 		// fight the keyboard for the highlight.
@@ -273,7 +273,7 @@ namespace CodexUI
 			g_searchVisible = true;
 			g_searchBuffer[0] = '\0';
 			g_justOpenedSearch = true;
-			g_searchHighlight = 0;
+			g_searchHighlight = -1;
 			g_searchPlaceFrames = 1;
 			g_searchPlaced = false;
 			g_searchHints.height = 0.0f; // fit the empty box before resizing it
@@ -515,19 +515,25 @@ namespace CodexUI
 		// is that recipe's own product, otherwise the one that makes the item.
 		// Items nothing makes (raw resources) do nothing. An item some pin already
 		// makes, or a full set of pins, is not pinned again; the row's tooltip and
-		// the log say why.
-		void PinOnRightClick(IModLoaderImGui* imgui, const std::string& uniqueItemName, void* recipe = nullptr)
+		// the log say why. True while the item is hovered and has such a reason, so
+		// a caller with its own tooltip for the item can leave it out.
+		bool PinOnRightClick(IModLoaderImGui* imgui, const std::string& uniqueItemName, void* recipe = nullptr)
 		{
 			const bool clicked = imgui->IsItemClicked(1);
+			bool refused = false;
 			if (imgui->IsItemHovered())
 			{
 				void* target = recipe;
 				if (const char* tip = PinRefusedTip(JudgePin(uniqueItemName, target)))
+				{
 					imgui->SetItemTooltip(tip);
+					refused = true;
+				}
 			}
 
 			if (clicked)
 				RightClickPin(imgui, uniqueItemName, recipe);
+			return refused;
 		}
 
 		// Icon (if loaded) + name, as one line. Shared by every recipe list.
@@ -789,6 +795,8 @@ namespace CodexUI
 		constexpr float kBaselineFontSize = 13.0f;
 		constexpr float kSearchBoxBaseWidth = 440.0f;
 		constexpr float kSearchBoxMinWidth = 300.0f;
+		constexpr int kSearchWindowFlags = PluginWindowFlags_NoTitleBar |
+			PluginWindowFlags_NoSavedSettings | PluginWindowFlags_PauseMenuMouseInputs;
 
 		// Puts the search box where the player last dropped it, or centred
 		// (as if it were collapsed) when it has never been moved. The
@@ -1439,21 +1447,28 @@ namespace CodexUI
 				return problem;
 			if (row.tracked)
 				return "Tracked in Go to item. Untick to stop tracking.";
-			return row.kind == GOTO_KIND_MAP
-				? "Track this building to show where it is."
+			if (row.kind == GOTO_KIND_MAP)
+				return "Track this building to show where it is.";
+			return row.kind == GOTO_KIND_ORE
+				? "Track this ore to show where it is."
 				: "Track this item to show where it is produced.";
 		}
 
 		// Render thread. One result row: Codex's own Selectable across it, then
 		// Go to item's shared columns. True when the row itself was clicked.
-		bool DrawSearchRow(IModLoaderImGui* imgui, const GoToItemRows::Row& row, int index, float rowHeight,
-			const CodexRecipes::RecipeInfo* recipe, bool mouseMoved, bool keyMoved, const char* capTip,
-			GoToItemRows::Action& action, const char* rowTip)
+		// `opens` is false for a row that opens nothing, which never takes the highlight.
+		bool DrawSearchRow(IModLoaderImGui* imgui, const GoToItemRows::Row& row, int index, bool highlighted,
+			bool opens, float rowHeight, const CodexRecipes::RecipeInfo* recipe, bool mouseMoved, bool keyMoved,
+			const char* capTip, GoToItemRows::Action& action, const char* rowTip)
 		{
-			const bool clicked = imgui->SelectableFull("##item_row", index == g_searchHighlight, kSelectableFlags, 0.0f, rowHeight);
-			if (recipe)
-				PinOnRightClick(imgui, recipe->output.uniqueItemName, recipe->nativeRecipe);
-			SyncSearchHighlight(imgui, index, mouseMoved, keyMoved);
+			const bool clicked = imgui->SelectableFull("##item_row", highlighted, kSelectableFlags, 0.0f, rowHeight);
+			// The row tooltip would replace the reason a pin is refused. The box
+			// keeps its tooltip: the row is not hovered while the box is.
+			if (recipe && PinOnRightClick(imgui, recipe->output.uniqueItemName, recipe->nativeRecipe)
+				&& imgui->IsItemHovered())
+				rowTip = nullptr;
+			if (opens)
+				SyncSearchHighlight(imgui, index, mouseMoved, keyMoved);
 			GoToItemRows::DrawResultRow(imgui, g_self->hooks, "Codex_Search", row, rowHeight, capTip, action, rowTip);
 			return clicked;
 		}
@@ -1542,7 +1557,10 @@ namespace CodexUI
 			const GoToItemRows::SearchFieldResult field = GoToItemRows::DrawSearchField(imgui, "Codex_Search",
 				"##Codex_Search_Input", g_searchBuffer, sizeof(g_searchBuffer), g_searchHint.c_str(), g_justOpenedSearch);
 			if (field.edited)
-				g_searchHighlight = 0;
+			{
+				g_searchHighlight = -1;
+				imgui->SetScrollY(0.0f);
+			}
 
 			// Enter is read off the field rather than bound as a global keybind:
 			// the modloader only forwards keys once no ImGui widget has keyboard
@@ -1619,7 +1637,39 @@ namespace CodexUI
 			if (rowCount == 0)
 				return;
 
-			g_searchHighlight = std::clamp(g_searchHighlight + arrowSteps, 0, rowCount - 1);
+			// The recipe each item row opens; an ore or a raw resource has none.
+			std::vector<const CodexRecipes::RecipeInfo*> itemRecipes(itemCount, nullptr);
+			for (int index = 0; index < itemCount; ++index)
+			{
+				if (!listed)
+					itemRecipes[index] = recipes[index];
+				else if (answers->items[index].row.kind == GOTO_KIND_ITEM)
+					itemRecipes[index] = FirstTierRecipe(all, answers->items[index].row.key);
+			}
+
+			// The first row from `from`, going by `step`, that opens something.
+			// Building rows always do. -1 when there is none.
+			const auto nextOpening = [&](int from, int step)
+			{
+				for (int index = from; index >= 0 && index < rowCount; index += step)
+				{
+					if (index >= itemCount || itemRecipes[index])
+						return index;
+				}
+				return -1;
+			};
+			// Until the player picks a row (-1), or when the picked one is gone,
+			// the highlight is on the first row that opens something.
+			int highlight = g_searchHighlight;
+			if (highlight < 0 || nextOpening(highlight, 1) != highlight)
+				highlight = nextOpening(0, 1);
+			if (arrowSteps != 0 && highlight >= 0)
+			{
+				const int next = nextOpening(highlight + arrowSteps, arrowSteps);
+				if (next >= 0)
+					highlight = next;
+				g_searchHighlight = highlight;
+			}
 
 			imgui->Separator();
 
@@ -1633,7 +1683,7 @@ namespace CodexUI
 			{
 				GoToItemRows::Row row;
 				row.kind = GOTO_KIND_ITEM;
-				const CodexRecipes::RecipeInfo* recipe = nullptr;
+				const CodexRecipes::RecipeInfo* recipe = itemRecipes[index];
 				const std::vector<GoToSource>* sources = nullptr;
 				const char* problem = nullptr;
 				if (listed)
@@ -1647,15 +1697,12 @@ namespace CodexUI
 					row.nearestMeters = item.row.nearestMeters;
 					row.tracked = (item.row.flags & GOTO_ROW_TRACKED) != 0;
 					row.full = (item.row.flags & GOTO_ROW_FULL) != 0;
-					if (row.kind == GOTO_KIND_ITEM)
-						recipe = FirstTierRecipe(all, row.key);
 					if (row.tracked)
 						sources = &item.sources;
 					imgui->PushIDStr(row.key);
 				}
 				else
 				{
-					recipe = recipes[index];
 					row.key = recipe->output.uniqueItemName.c_str();
 					row.name = recipe->displayName.c_str();
 					row.iconId = recipe->output.itemImage;
@@ -1674,13 +1721,13 @@ namespace CodexUI
 					PushIDPtr(imgui, recipe->nativeRecipe);
 				}
 
-				const bool clicked = DrawSearchRow(imgui, row, index, rowHeight, recipe, mouseMoved,
-					arrowSteps != 0, capTip, action, TrackTip(row, problem));
+				const bool clicked = DrawSearchRow(imgui, row, index, index == highlight, recipe != nullptr,
+					rowHeight, recipe, mouseMoved, arrowSteps != 0, capTip, action, TrackTip(row, problem));
 				if (sources)
 					listToggled |= DrawSearchLocations(imgui, row, *sources, capTip, action);
 				imgui->PopID();
 
-				if (recipe && index == g_searchHighlight)
+				if (recipe && index == highlight)
 					enterRecipe = recipe->nativeRecipe;
 				if (clicked && recipe)
 				{
@@ -1716,8 +1763,8 @@ namespace CodexUI
 				}
 
 				imgui->PushIDStr(group->displayName.c_str());
-				const bool clicked = DrawSearchRow(imgui, row, index, rowHeight, nullptr, mouseMoved,
-					arrowSteps != 0, capTip, action,
+				const bool clicked = DrawSearchRow(imgui, row, index, index == highlight, true,
+					rowHeight, nullptr, mouseMoved, arrowSteps != 0, capTip, action,
 					TrackTip(row, answer ? answer->state.problem : nullptr));
 				if (answers && answers->locations && row.tracked)
 					listToggled |= DrawSearchLocations(imgui, row, answer->sources, capTip, action);
@@ -1746,9 +1793,9 @@ namespace CodexUI
 
 			if (submitted)
 			{
-				if (g_searchHighlight >= itemCount)
+				if (highlight >= itemCount)
 				{
-					std::string target = buildings[g_searchHighlight - itemCount]->displayName;
+					std::string target = buildings[highlight - itemCount]->displayName;
 					CloseSearch();
 					OpenBuilding(target, 0);
 				}
@@ -1771,8 +1818,9 @@ namespace CodexUI
 			const float fontScale = (std::max)(1.0f, imgui->GetFontSize() / kBaselineFontSize);
 			float windowW = 0.0f, windowH = 0.0f;
 			imgui->GetWindowSize(&windowW, &windowH);
+			// ImGui truncates the size it is given to whole pixels.
 			if (imgui->IsMouseDown(0) && g_searchHints.height > 0.0f &&
-				std::fabs(windowW - g_searchHints.width) > 0.5f)
+				std::fabs(windowW - std::trunc(g_searchHints.width)) > 0.5f)
 			{
 				g_searchSavedWidth = (std::max)(kSearchBoxMinWidth, windowW / fontScale);
 				g_searchResized = true;
@@ -1785,7 +1833,17 @@ namespace CodexUI
 			const float topPad = imgui->GetCursorPosY();
 			RenderSearchContents(imgui, fontScale);
 			const float itemGap = imgui->GetFrameHeightWithSpacing() - imgui->GetFrameHeight();
-			g_searchHints.height = imgui->GetCursorPosY() - itemGap + topPad;
+			const float contentH = imgui->GetCursorPosY() - itemGap + topPad;
+
+			// A box that would pass the bottom of the screen stops there and
+			// scrolls. It never gets shorter than the empty box.
+			float posX = 0.0f, posY = 0.0f;
+			imgui->GetWindowPos(&posX, &posY);
+			const float maxH = (std::max)(kSearchBoxCollapsedHeight * fontScale, g_displayH - posY);
+			g_searchHints.height = (std::min)(contentH, maxH);
+			g_searchHints.extra_window_flags = contentH > maxH
+				? kSearchWindowFlags
+				: kSearchWindowFlags | PluginWindowFlags_NoScrollbar;
 		}
 
 		// The Planner button, shared by the recipe tab and the pinned
@@ -3724,8 +3782,9 @@ namespace CodexUI
 		// ImGui's close button, so ImGui hovers it instead of the title bar behind
 		// it (no move cursor, and a press or drag on it never moves the window),
 		// and it takes the same hover and held colors. True when it is clicked.
-		// The caller has pushed a clip rect over the title bar, which the window's
-		// own is not: ImGui clips an item outside its clip rect out of hit-testing.
+		// A caller drawing on ImGui's own title bar (a pin) first pushes a clip rect
+		// over it, because ImGui leaves an item outside the clip rect out of
+		// hit-testing. The loader's title bar is inside the window's clip rect.
 		bool RenderTitleButton(IModLoaderImGui* imgui, const TitleButtonBox& box, const char* id, TitleGlyph glyph, const char* tooltip)
 		{
 			imgui->SetCursorScreenPos(box.minX, box.minY);
@@ -4362,8 +4421,7 @@ namespace CodexUI
 		g_searchHints.pivot_y = 0.0f; // Top-anchored so growth expands downward, not from center
 		g_searchHints.size_cond = 0; // Always
 		g_searchHints.pos_cond  = 0; // Always - for the frames it is placed on
-		g_searchHints.extra_window_flags = PluginWindowFlags_NoTitleBar | PluginWindowFlags_NoScrollbar |
-			PluginWindowFlags_NoSavedSettings | PluginWindowFlags_PauseMenuMouseInputs;
+		g_searchHints.extra_window_flags = kSearchWindowFlags | PluginWindowFlags_NoScrollbar;
 
 		g_searchDesc.name        = "Codex Search";
 		g_searchDesc.renderFn    = &RenderSearchWidget;
