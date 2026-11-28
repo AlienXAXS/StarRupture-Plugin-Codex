@@ -65,11 +65,13 @@ what it produces.
 
 - **Recipe search** -- press the configurable keybind (default `N`) to open a search box,
   type an item, recipe or building name, then use `Up`/`Down` to pick a result and `Enter`
-  to open it (the top result is highlighted by default, and hovering a row highlights it
-  too). Close with `Esc`. The box opens centred; drag it anywhere and it opens there next time.
+  to open it (the first result that has something to open is highlighted by default, and
+  hovering such a row highlights it too; `Enter`'s highlight skips rows with no recipe).
+  Close with `Esc`. The box opens centred; drag it anywhere and it opens there next time.
   It has a **Codex Search** header<sup>[✦](#msantoro12)</sup> and an X beside the field that
   clears what you typed. Drag a side edge or the corner grip to make it wider or narrower; its
-  height follows what it shows, and it keeps the width for next time.
+  height follows what it shows, and it keeps the width for next time. A box that would run
+  off the bottom of the screen stops there and scrolls.
 - **Full Codex window** -- press `Shift+N` (configurable) to open the Codex straight to the
   last recipe you viewed, or the building browser if you haven't picked one yet.
 - **Collapse the Codex window** <sup>[✦](#msantoro12)</sup> -- the button on its title bar shrinks it to the title bar and
