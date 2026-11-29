@@ -1453,11 +1453,12 @@ namespace CodexUI
 			bool opens, float rowHeight, const CodexRecipes::RecipeInfo* recipe, bool mouseMoved, bool keyMoved,
 			const char* capTip, GoToItemRows::Action& action, const char* rowTip)
 		{
+			// The selectable flag alone leaves IsItemHovered true while the box is
+			// hovered; this makes the row report not hovered there.
+			imgui->SetNextItemAllowOverlap();
 			const bool clicked = imgui->SelectableFull("##item_row", highlighted, kSelectableFlags, 0.0f, rowHeight);
-			// The row tooltip would replace the reason a pin is refused. The box
-			// keeps its tooltip: the row is not hovered while the box is.
-			if (recipe && PinOnRightClick(imgui, recipe->output.uniqueItemName, recipe->nativeRecipe)
-				&& imgui->IsItemHovered())
+			// The row tooltip would replace the reason a pin is refused.
+			if (recipe && PinOnRightClick(imgui, recipe->output.uniqueItemName, recipe->nativeRecipe))
 				rowTip = nullptr;
 			if (opens)
 				SyncSearchHighlight(imgui, index, mouseMoved, keyMoved);
