@@ -197,14 +197,6 @@ namespace CodexUI
 		void UntuckNow();
 		int  PinCount();
 
-		std::string ToLower(const std::string& s)
-		{
-			std::string out = s;
-			std::transform(out.begin(), out.end(), out.begin(),
-				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return out;
-		}
-
 		// Rows are keyed by native recipe pointer rather than display name:
 		// tiered recipes (e.g. Titanium Rod in Fabricator Tier 1 and Tier 2)
 		// share a name, and ImGui would otherwise see duplicate IDs.
@@ -1583,7 +1575,7 @@ namespace CodexUI
 			const int arrowSteps = SearchArrowSteps(imgui);
 
 			// Nothing typed yet - just the search box, nothing else.
-			const std::string term = ToLower(g_searchBuffer);
+			const std::string term = CodexSearchRows::ToLower(g_searchBuffer);
 			if (term.empty())
 				return;
 
@@ -1607,27 +1599,25 @@ namespace CodexUI
 				return;
 			std::vector<CodexRecipes::BuildingGroup> groups = CodexRecipes::GetBuildingGroups();
 
-			std::vector<const CodexRecipes::RecipeInfo*> matches;
+			std::vector<const CodexRecipes::RecipeInfo*> candidates;
 			for (const CodexRecipes::RecipeInfo& recipe : all)
-			{
-				if (ToLower(recipe.displayName).find(term) != std::string::npos)
-					matches.push_back(&recipe);
-			}
-			// One row per item, however many tiers make it.
-			std::vector<const CodexRecipes::RecipeInfo*> recipes = CodexSearchRows::OnePerKey(matches,
+				candidates.push_back(&recipe);
+			// Best name match first, then one row per item however many tiers make it.
+			std::vector<const CodexRecipes::RecipeInfo*> recipes = CodexSearchRows::OnePerKey(
+				CodexSearchRows::Ranked(candidates, term,
+					[](const CodexRecipes::RecipeInfo* recipe) -> const std::string& { return recipe->displayName; }),
 				[](const CodexRecipes::RecipeInfo* recipe) -> const std::string& { return recipe->output.uniqueItemName; },
 				[](const CodexRecipes::RecipeInfo* recipe) { return recipe->minTier; });
 			if (recipes.size() > kMaxRecipeResults)
 				recipes.resize(kMaxRecipeResults);
 
-			std::vector<const CodexRecipes::BuildingGroup*> buildings;
+			std::vector<const CodexRecipes::BuildingGroup*> groupRows;
 			for (const CodexRecipes::BuildingGroup& group : groups)
-			{
-				if (buildings.size() >= kMaxBuildingResults)
-					break;
-				if (ToLower(group.displayName).find(term) != std::string::npos)
-					buildings.push_back(&group);
-			}
+				groupRows.push_back(&group);
+			std::vector<const CodexRecipes::BuildingGroup*> buildings = CodexSearchRows::Ranked(groupRows, term,
+				[](const CodexRecipes::BuildingGroup* group) -> const std::string& { return group->displayName; });
+			if (buildings.size() > kMaxBuildingResults)
+				buildings.resize(kMaxBuildingResults);
 
 			// Go to item's list can hold rows where Codex matches nothing.
 			const std::shared_ptr<const SearchAnswers> answers = PublishSearch(recipes, buildings);

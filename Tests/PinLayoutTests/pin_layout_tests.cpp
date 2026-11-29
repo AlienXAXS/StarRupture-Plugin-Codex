@@ -1414,6 +1414,51 @@ int main()
 		Check(ids == "dbce", "one row per key, the lowest tier's, empty keys kept apart", ids);
 	}
 
+	printf("search ranking\n");
+	{
+		namespace Rows = CodexSearchRows;
+		const std::vector<std::string> names = {
+			"Radiation Filter", "Ion Stabilizer", "Condensed Ion", "Ionic Coil", "Ion", "Heavy-Ion Cell",
+			"Ammunition", "Stabilizer (Ion)",
+		};
+		// The ranked names, '|' between them, cut to `cap` after ranking.
+		const auto ranked = [&names](const char* typed, size_t cap)
+		{
+			std::vector<std::string> hits = Rows::Ranked(names, Rows::ToLower(typed),
+				[](const std::string& name) -> const std::string& { return name; });
+			if (hits.size() > cap)
+				hits.resize(cap);
+			std::string out;
+			for (const std::string& hit : hits)
+				out += (out.empty() ? "" : "|") + hit;
+			return out;
+		};
+		std::string got = ranked("ION", names.size());
+		Check(got == "Ion|Ion Stabilizer|Ionic Coil|Condensed Ion|Heavy-Ion Cell|Stabilizer (Ion)"
+			"|Radiation Filter|Ammunition",
+			"exact, name start, word start, inside a word; earlier order within a tier", got);
+		const std::vector<std::string> reported = Rows::Ranked(
+			std::vector<std::string>{ "Radiation Filter", "Ammunition", "Ion Stabilizer" }, std::string("ion"),
+			[](const std::string& name) -> const std::string& { return name; });
+		Check(reported.size() == 3 && reported[0] == "Ion Stabilizer", "\"ion\" puts Ion Stabilizer first", reported[0]);
+		got = ranked("ion", 2);
+		Check(got == "Ion|Ion Stabilizer", "the cap applies after ranking", got);
+		got = ranked("ion stab", 1);
+		Check(got == "Ion Stabilizer", "every word matches, the text as typed lifts the row", got);
+		got = ranked("stab ion", names.size());
+		Check(got == "Ion Stabilizer|Stabilizer (Ion)", "words match in any order", got);
+		got = ranked("ion zzz", names.size());
+		Check(got.empty(), "a word the name lacks leaves the row out", got);
+		Check(Rows::TierOf("ion stabilizer", "ion stab") == Rows::kNameStarts &&
+			Rows::TierOf("ion stabilizer", "stab ion") == Rows::kWordStarts &&
+			Rows::TierOf("condensed ion", "condensed ion") == Rows::kNameIs &&
+			Rows::TierOf("iron_ore", "ore") == Rows::kWordStarts &&
+			Rows::TierOf("ion", "ion ") == Rows::kNameIs &&
+			Rows::TierOf("ion", "   ") == Rows::kNoMatch &&
+			Rows::ToLower("\xC3\x89ION") == "\xC3\x89ion",
+			"word starts, untrimmed text and ASCII-only lower case", "");
+	}
+
 	printf("\n%d checks, %d failed\n", g_checks, g_failed);
 	return g_failed == 0 ? 0 : 1;
 }

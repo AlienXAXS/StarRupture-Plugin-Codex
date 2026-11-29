@@ -12,8 +12,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace CodexPinLayout
@@ -626,9 +628,102 @@ namespace CodexRowSize
 }
 
 // The search results list an item once, whatever the number of recipes that
-// make it.
+// make it, and ranks what matches by how well the name fits: the rules Go to
+// item's list uses, on names only.
 namespace CodexSearchRows
 {
+	// ASCII letters only: bytes of a multi-byte character are left as they are,
+	// whatever locale the process has set.
+	inline std::string ToLower(const std::string& text)
+	{
+		std::string out(text);
+		for (char& c : out)
+		{
+			if (c >= 'A' && c <= 'Z')
+				c = static_cast<char>(c - 'A' + 'a');
+		}
+		return out;
+	}
+
+	// How well a name fits a search, best first; kNoMatch leaves the row out.
+	enum Tier : uint8_t
+	{
+		kNoMatch = 0,
+		kNameIs = 1,           // the name is the word
+		kNameStarts = 2,       // the name starts with it
+		kWordStarts = 3,       // a word of the name starts with it
+		kInsideWord = 4,       // it sits inside a word of the name
+	};
+
+	// A letter or digit, or a byte of a multi-byte character: part of a word.
+	// Every other byte (space, '-', '(', '_') ends one.
+	inline bool IsWordByte(char c)
+	{
+		const unsigned char u = static_cast<unsigned char>(c);
+		return (u >= '0' && u <= '9') || (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || u >= 0x80;
+	}
+
+	// The tier of one non-empty word against a lower-case name.
+	inline Tier WordTier(const std::string& lowerName, const std::string& word)
+	{
+		if (lowerName == word)
+			return kNameIs;
+		const size_t at = lowerName.find(word);
+		if (at == std::string::npos)
+			return kNoMatch;
+		if (at == 0)
+			return kNameStarts;
+		for (size_t p = at; p != std::string::npos; p = lowerName.find(word, p + 1))
+		{
+			if (!IsWordByte(lowerName[p - 1]))
+				return kWordStarts;
+		}
+		return kInsideWord;
+	}
+
+	// The tier of a lower-case name for a lower-case search text. The words (split
+	// at spaces and tabs) all have to be in the name, in any order, and the row
+	// sits at its weakest word. The text as one string counts too, and the better
+	// of the two wins. The text is not trimmed.
+	inline Tier TierOf(const std::string& lowerName, const std::string& lowerTerm)
+	{
+		if (lowerTerm.empty())
+			return kNameIs;
+		const Tier whole = WordTier(lowerName, lowerTerm);
+		Tier weakest = kNoMatch;
+		size_t start = 0;
+		while ((start = lowerTerm.find_first_not_of(" \t", start)) != std::string::npos)
+		{
+			const size_t end = lowerTerm.find_first_of(" \t", start);
+			const Tier tier = WordTier(lowerName, lowerTerm.substr(start, end - start));
+			if (tier == kNoMatch)
+				return whole;
+			weakest = (std::max)(weakest, tier);
+			start = end;
+		}
+		if (whole == kNoMatch || weakest == kNoMatch)
+			return whole == kNoMatch ? weakest : whole;
+		return (std::min)(whole, weakest);
+	}
+
+	// The entries whose name matches, best tier first and in their own order
+	// within a tier. Cap the result, not the input.
+	template <class T, class NameOf>
+	std::vector<T> Ranked(const std::vector<T>& entries, const std::string& lowerTerm, NameOf nameOf)
+	{
+		std::vector<T> tiers[kInsideWord];
+		for (const T& entry : entries)
+		{
+			const Tier tier = TierOf(ToLower(nameOf(entry)), lowerTerm);
+			if (tier != kNoMatch)
+				tiers[tier - 1].push_back(entry);
+		}
+		std::vector<T> out;
+		for (const std::vector<T>& hits : tiers)
+			out.insert(out.end(), hits.begin(), hits.end());
+		return out;
+	}
+
 	// One entry for each key, in the order the keys first appear: of the entries
 	// that share a key, the first with the lowest rank. An empty key is never
 	// shared.
