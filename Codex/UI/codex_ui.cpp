@@ -821,8 +821,16 @@ namespace CodexUI
 		// the arrow keys is scrolled into view.
 		void SyncSearchHighlight(IModLoaderImGui* imgui, int row, bool mouseMoved, bool keyMoved)
 		{
-			if (mouseMoved && imgui->IsItemHovered())
-				g_searchHighlight = row;
+			// Not IsItemHovered: an overlappable row reports false on the frame
+			// the pointer enters it, which may be the last frame the mouse moves.
+			if (mouseMoved && imgui->IsWindowHovered(0))
+			{
+				float minX = 0.0f, minY = 0.0f, maxX = 0.0f, maxY = 0.0f;
+				imgui->GetItemRectMin(&minX, &minY);
+				imgui->GetItemRectMax(&maxX, &maxY);
+				if (imgui->IsMouseHoveringRect(minX, minY, maxX, maxY, true))
+					g_searchHighlight = row;
+			}
 			if (keyMoved && row == g_searchHighlight)
 				imgui->SetScrollHereY(0.5f);
 		}
@@ -1454,7 +1462,8 @@ namespace CodexUI
 			const char* capTip, GoToItemRows::Action& action, const char* rowTip)
 		{
 			// The selectable flag alone leaves IsItemHovered true while the box is
-			// hovered; this makes the row report not hovered there.
+			// hovered; this makes the row report not hovered there (from the
+			// second frame over the box).
 			imgui->SetNextItemAllowOverlap();
 			const bool clicked = imgui->SelectableFull("##item_row", highlighted, kSelectableFlags, 0.0f, rowHeight);
 			// The row tooltip would replace the reason a pin is refused.
