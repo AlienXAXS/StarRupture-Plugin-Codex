@@ -1,15 +1,4 @@
-- Codex now loads on every ModLoader that can run it
-- You can now install and update Codex from the mod loader's Browse list.
-- A new button on the Codex window's title bar collapses the window and opens it again.
-- That button is now a plain icon next to the title, level with it, without a box around it.
-- A recipe that a higher building tier also makes now has Tier tabs on the recipe tab. Pick a tab to see that tier's building, craft time and rates.
-- The search box now has a Codex Search header.
-- You can drag the search box's side edge or corner to make it wider or narrower. It remembers the width, and the Clear button in Saved state on the config page resets it.
-- A new X beside the search field clears what you typed.
-- New EscapeCloses option: turn it off to stop Esc closing the Codex window. Esc still closes the search box.
-- Works with the new Go to item plugin (0.1.0 or newer, released with this update): a Go button on the recipe tab shows where the recipe's item is produced, and Codex Search gets tracking boxes, distances and locations. Without Go to item, Codex works as before
-- Codex Search now shows one row per item, so an item that two building tiers make is listed once
-- Codex Search now lists the closest names first, and you can type several words in any order
-- With Go to item installed, items in Codex Search show the same list as Go to item's search: tick a box to track an item and see its distance, and a tracked row shows the nearest location with a Locations button that lists them. Buildings get a box too once Go to item finds them on the in-game map
-- Right-clicking an item to pin it now brings tucked pins back out and tells you when it can't pin: a row's tooltip says all pin slots are in use or the item is already pinned (from the game's tooltip the reason goes to the log)
-- In Codex Search, the highlight that Enter opens now skips rows with no recipe, and a search box too tall for the screen stops at the bottom edge and scrolls
+- Go to item: a Go button on the recipe tab shows where the item is made, and Codex Search gets tracking boxes, distances and locations.
+- Search: one row per item, closest names first, words in any order. A header, an X to clear, and a width you can resize. Esc closes the search; the new EscapeCloses option stops Esc from closing Codex.
+- Recipes and window: Tier tabs for recipes a higher building tier also makes, a title-bar button that collapses the window, and right-click pinning that brings tucked pins back and says when it can't pin.
+- Fixes: Enter skips rows with no recipe. A too-tall search box stops at the screen edge and scrolls.
