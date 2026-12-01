@@ -1454,12 +1454,32 @@ namespace CodexUI
 				: "Track this item to show where it is produced.";
 		}
 
+		// Render thread. A result row without Go to item: the icon and name from
+		// the row's left edge, with no tick or distance column.
+		void DrawNameRow(IModLoaderImGui* imgui, const GoToItemRows::Row& row)
+		{
+			if (!imgui->IsItemVisible())
+				return;
+			imgui->SameLine(0.0f, 0.0f);
+			GoToItemRows::DrawIconRow(imgui, g_self->hooks, "##icon", row.iconId, [&] {
+				const float nameY = imgui->GetCursorPosY();
+				const bool whole = GoToItemRows::TextFitted(imgui, row.name, false);
+				if (whole && row.hint && row.hint[0])
+				{
+					imgui->SameLine(0.0f, -1.0f);
+					imgui->SetCursorPosY(nameY);
+					GoToItemRows::TextFitted(imgui, row.hint, true);
+				}
+			});
+		}
+
 		// Render thread. One result row: Codex's own Selectable across it, then
-		// Go to item's shared columns. True when the row itself was clicked.
+		// Go to item's shared columns, or only the name without the plugin.
+		// True when the row itself was clicked.
 		// `opens` is false for a row that opens nothing, which never takes the highlight.
 		bool DrawSearchRow(IModLoaderImGui* imgui, const GoToItemRows::Row& row, int index, bool highlighted,
-			bool opens, float rowHeight, const CodexRecipes::RecipeInfo* recipe, bool mouseMoved, bool keyMoved,
-			const char* capTip, GoToItemRows::Action& action, const char* rowTip)
+			bool opens, bool withGoToItem, float rowHeight, const CodexRecipes::RecipeInfo* recipe, bool mouseMoved,
+			bool keyMoved, const char* capTip, GoToItemRows::Action& action, const char* rowTip)
 		{
 			// The selectable flag alone leaves IsItemHovered true while the box is
 			// hovered; this makes the row report not hovered there (from the
@@ -1471,7 +1491,10 @@ namespace CodexUI
 				rowTip = nullptr;
 			if (opens)
 				SyncSearchHighlight(imgui, index, mouseMoved, keyMoved);
-			GoToItemRows::DrawResultRow(imgui, g_self->hooks, "Codex_Search", row, rowHeight, capTip, action, rowTip);
+			if (withGoToItem)
+				GoToItemRows::DrawResultRow(imgui, g_self->hooks, "Codex_Search", row, rowHeight, capTip, action, rowTip);
+			else
+				DrawNameRow(imgui, row);
 			return clicked;
 		}
 
@@ -1722,7 +1745,7 @@ namespace CodexUI
 				}
 
 				const bool clicked = DrawSearchRow(imgui, row, index, index == highlight, recipe != nullptr,
-					rowHeight, recipe, mouseMoved, arrowSteps != 0, capTip, action, TrackTip(row, problem));
+					answers != nullptr, rowHeight, recipe, mouseMoved, arrowSteps != 0, capTip, action, TrackTip(row, problem));
 				if (sources)
 					listToggled |= DrawSearchLocations(imgui, row, *sources, capTip, action);
 				imgui->PopID();
@@ -1764,7 +1787,7 @@ namespace CodexUI
 
 				imgui->PushIDStr(group->displayName.c_str());
 				const bool clicked = DrawSearchRow(imgui, row, index, index == highlight, true,
-					rowHeight, nullptr, mouseMoved, arrowSteps != 0, capTip, action,
+					answers != nullptr, rowHeight, nullptr, mouseMoved, arrowSteps != 0, capTip, action,
 					TrackTip(row, answer ? answer->state.problem : nullptr));
 				if (answers && answers->locations && row.tracked)
 					listToggled |= DrawSearchLocations(imgui, row, answer->sources, capTip, action);
