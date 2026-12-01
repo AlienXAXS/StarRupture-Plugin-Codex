@@ -7,10 +7,9 @@
 - You can drag the search box's side edge or corner to make it wider or narrower. It remembers the width, and the Clear button in Saved state on the config page resets it.
 - A new X beside the search field clears what you typed.
 - New EscapeCloses option: turn it off to stop Esc closing the Codex window. Esc still closes the search box.
-- New Go button on the recipe tab that shows where the recipe's item is produced; it only shows when the Go to item plugin is installed and on (not released yet)
+- Works with the new Go to item plugin (0.1.0 or newer, released with this update): a Go button on the recipe tab shows where the recipe's item is produced, and Codex Search gets tracking boxes, distances and locations. Without Go to item, Codex works as before
 - Codex Search now shows one row per item, so an item that two building tiers make is listed once
 - Codex Search now lists the closest names first, and you can type several words in any order
-- With the Go to item plugin installed (not released yet), items in Codex Search show the same list as Go to item's search: tick a box to track an item and see its distance, and a tracked row shows the nearest location with a Locations button that lists them. Buildings get a box too once Go to item finds them on the in-game map
-- With an older Go to item, you get tracking boxes without distances or locations. Without Go to item, Codex Search has no boxes, distances or locations
+- With Go to item installed, items in Codex Search show the same list as Go to item's search: tick a box to track an item and see its distance, and a tracked row shows the nearest location with a Locations button that lists them. Buildings get a box too once Go to item finds them on the in-game map
 - Right-clicking an item to pin it now brings tucked pins back out and tells you when it can't pin: a row's tooltip says all pin slots are in use or the item is already pinned (from the game's tooltip the reason goes to the log)
 - In Codex Search, the highlight that Enter opens now skips rows with no recipe, and a search box too tall for the screen stops at the bottom edge and scrolls
