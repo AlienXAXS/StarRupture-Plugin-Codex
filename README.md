@@ -203,8 +203,8 @@ keep working, and choices match ignoring case. The dropdowns and the hidden entr
 Put the plugin next to `StarRupture-Plugin-SDK` and clone both with `--recursive`, so the game SDK submodules come along:
 
 ```
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-SDK.git
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-Codex.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-SDK.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-Codex.git
 ```
 
 ```
@@ -226,7 +226,7 @@ See [PluginDevelopment.md](PluginDevelopment.md) for the full plugin API referen
 
 ## Reporting Bugs
 
-Found a bug? [Report it on GitHub](https://github.com/AlienXAXS/StarRupture-Plugin-Codex/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
+Found a bug? [Report it on GitHub](https://github.com/StarRupture-ModLoader/StarRupture-Plugin-Codex/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
 
 ## Credits
 
