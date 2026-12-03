@@ -4,7 +4,7 @@ An in-game recipe browser. Search any item, recipe or building, see what it is m
 
 [b]Client-side only[/b]
 
-[b]Open it:[/b] in a loaded save, press [b]N[/b] for the search box, or [b]Shift+N[/b] for the full Codex window. Both are rebindable on the ModLoader config page (F2). [b]Esc[/b] closes either.
+[b]Open it:[/b] in a loaded save, press [b]N[/b] for the search box, or [b]Shift+N[/b] for the full Codex window. Both are rebindable on the ModLoader config page (F2). [b]Esc[/b] closes either (for the Codex window, you can turn that off with [b]EscapeCloses[/b]).
 
 [line]
 
@@ -48,7 +48,7 @@ It works on items a recipe makes. Inventory slots keep the game's own right-clic
 [*]While any game menu is open (the Escape menu, a machine's screen, the build menu and the rest), a small arrow button appears just above the top pinned card, or under the pins when there is no room above. It controls all pins together.
 [*]The [b]double up arrow[/b] tucks the pins into itself: each one shrinks into the button and disappears, so the menu underneath can be used. The arrow then turns into a [b]double down arrow[/b], which brings them back out the same way. The arrow always stays clickable. It now shows in the build menu too, and whenever the pins' own buttons show: while the Codex or the mod loader menu is open, or while the mouse cursor is showing. While you are placing a building it stays hidden.
 [*]Tucked pins stay tucked after the menu closes and on every other screen, and across a restart: they stay out of the way in gameplay until you open a menu and click the arrow to expand them.
-[*]A pin you add while the pins are tucked is tucked with them. The first pin after none, and unpinning the last one, start the pins out again.
+[*]A pin you add with the Pin button while the pins are tucked is tucked with them; a right-click pin brings the pins back out. The first pin after none, and unpinning the last one, start the pins out again.
 [/list]
 
 [b]Icons come from the ModLoader's image library.[/b] ✦
@@ -62,6 +62,12 @@ It works on items a recipe makes. Inventory slots keep the game's own right-clic
 
 [b]Recipe tab fix.[/b] ✦ Fixed a repeated-ID warning that could show in the Recipe tab.
 
+[b]Install from the mod loader.[/b] ✦ You can now install and update Codex from the mod loader's Browse list.
+
+[b]Collapse and Esc.[/b] ✦ A new button on the Codex window's title bar shrinks it to the title bar and opens it again. It is a plain icon next to the title, level with it. With [b]EscapeCloses[/b] off, Esc no longer closes the Codex window: close it with the Codex key or its X. While the window is open during gameplay, Esc still does not reach the game; over screens with a cursor it does. Esc still closes the search box.
+
+[b]Search box and Tier tabs.[/b] ✦ The search box now has a Codex Search header and an X that clears what you typed, and you can resize its width. A recipe that a higher building tier also makes has Tier tabs on the recipe tab.
+
 Coming soon: tooltip prompts, so the game's own tooltips show the right-click and Ctrl + right-click keys, in the same style as the game's prompts.
 
 [line]
@@ -72,7 +78,7 @@ Codex gives you the game's recipe database in game. Find how anything is crafted
 
 [size=4][b]Search[/b][/size]
 
-Type an item, recipe or building name. Up to 10 recipes and 3 buildings are listed. Use [b]Up[/b] and [b]Down[/b] to pick a result (the top one is highlighted), then [b]Enter[/b] to open it, or click any row. The box opens centred; drag it anywhere and it opens there next time. ✦ Recipes that share a name, such as a tiered one, show the building that makes them.
+Type an item, recipe or building name. Up to 10 items and 3 buildings are listed. Use [b]Up[/b] and [b]Down[/b] to pick a result (the first one with something to open is highlighted, and [b]Enter[/b]'s highlight skips rows with no recipe), then [b]Enter[/b] to open it, or click the row. The box opens centred; drag it anywhere and it opens there next time. It has a [b]Codex Search[/b] header, and an X beside the field clears what you typed. Drag a side edge or the corner grip to make the box wider or narrower; its height follows what it shows, and it keeps the width. A box that would run off the bottom of the screen stops there and scrolls. Each item is listed once, even when two building tiers make it. In Codex's own matches the closest names come first: the exact name, then names that start with what you typed, then names with a word that does. Several words can go in any order. ✦
 
 Type a sum such as [b]22 * 2 + 4[/b] and the box shows the answer instead. It handles + - * / and brackets.
 
@@ -85,7 +91,14 @@ Type a sum such as [b]22 * 2 + 4[/b] and the box shows the answer instead. It ha
 [*]Click an input to jump to the recipe that produces it.
 [*]Click an output to list every recipe that uses it, and pick one to open.
 [*]Click a building after [b]Made in[/b] to browse everything it makes.
+[*]A recipe that a higher building tier also makes has Tier tabs; pick one to see that tier's building, craft time and rates. ✦
 [/list]
+
+[size=4][b]Go to item[/b][/size]
+
+The Recipe tab has a [b]Go[/b] button that shows where the recipe's item is produced. [b]Needs the Go to item plugin[/b], version 0.1.0 or newer, released together with this update: [url=https://github.com/StarRupture-ModLoader/StarRupture-Plugin-GoToItem]GitHub[/url] | [url=https://www.nexusmods.com/starrupture/mods/161]Nexus[/url]. The button only shows when that plugin is installed, turned on and can look the item up.
+
+You can also track straight from the search menu. With Go to item installed, items show the same list as Go to item's own search: tick a box to start tracking, untick it to stop, and see how far away the item is. A tracked row shows its nearest location and a [b]Locations[/b] button that lists the places. A building only gets a box once Go to item finds it on the in-game map, which can take a second or two. On a dedicated server you may need to open the in-game map once first. Without Go to item, Codex works as before: search has no boxes, distances or locations, and the recipe tab has no Go button.
 
 [size=4][b]Buildings[/b][/size]
 
@@ -93,7 +106,7 @@ The Buildings tab lists every crafting building and the recipes it can make. A t
 
 [size=4][b]Pinned recipes[/b][/size]
 
-Pin a recipe with the Pin button, or right-click it in the Buildings tab. You can also right-click any item the Codex shows (a search result, a recipe's inputs and output, a recipe in the "used in" list) to pin the recipe that makes it, and right-click an ingredient inside a pinned window to pin its recipe too, so a whole production chain can be pinned step by step. Right-clicking an item whose recipe is already pinned does nothing. It works in the game's own menus too: in the recipe station, the company delivery panel or a machine's menu, hover an item until the game shows its tooltip and right-click to pin the recipe that makes it. It works for items a recipe makes, and not on inventory slots (your own or the one beside a machine), where right-click is the game's own; the key follows the GamePinKey you set. Hold [b]Ctrl[/b] and right-click the same tooltip to open the production planner for that item (the same page as the Planner button), with the same rules; it follows the GamePlannerKey you set; clear GamePlannerKey to turn it off. Pinned windows can also be clicked and dragged while a game screen shows the mouse cursor (a machine's menu, the recipe station, the corporation terminal, the inventory), so you can unpin or move them there. Up to 8 stay on screen while you play and never block the game's own input. Pins either tile (a neat column, wrapping to the side with room, with a gap you set from 1 to 50 pixels) or cascade (title bars stacked), whichever you choose in the config. While the Codex ([b]Shift+N[/b]), the mod loader window (F2) or the Escape menu is open, drag any pin to where you want the stack; the whole group follows it, and the spot is remembered per arrangement. Pins always stay fully on screen at any resolution or font scale, and a saved spot is re-fitted when the screen size changes. Click a pin to bring it to the front. Set [b]PinGrouping[/b] to Ungrouped to move every pin on its own: dragging one never moves another, and a new pin appears where the arrangement would put it next to the last one (or the next free spot if that is taken). Switching to Ungrouped leaves the pins where they are; switching back snaps them under the first pin. The group stays centered along its edge (turn that off with [b]PinCentering[/b]) and re-centers when a pin is added or removed; with centering on, dragging any pin moves the group only toward or away from the edge. Changing the pin layout carries the pins over: Right and Left mirror each other, Top lines them up centered across the top, and pins glide to their new spot instead of jumping. Pins are saved when you pin or unpin one and come back, in the same order and at the same spots, the next time the game starts once a save has loaded (also after a RELOAD); they are saved for the game, not per save, and all eight are kept however long their names. A recipe the game no longer has is dropped. Clear in the config's Saved state row only resets positions and leaves the pins as they are. The X at the right end of a pin's title bar unpins it (shown while the Codex, the Escape menu or a game screen with the cursor is open). The minimize button left of the X collapses the pin to its title bar, shows a down chevron (v) while collapsed, and opens it again; each pin's state is saved with the pins. Hold [b]Ctrl[/b] and Ctrl + X unpins every pin, while Ctrl + the minimize button collapses every pin, or opens them all when every pin is already collapsed.
+Pin a recipe with the Pin button, or right-click it in the Buildings tab. You can also right-click any item the Codex shows (a search result, a recipe's inputs and output, a recipe in the "used in" list) to pin the recipe that makes it, and right-click an ingredient inside a pinned window to pin its recipe too, so a whole production chain can be pinned step by step. Right-clicking an item whose recipe is already pinned, or when all 8 pin slots are in use, pins nothing; a Codex row's tooltip tells you which (from a game tooltip the reason is only written to the log), and pins you tucked come back out so you can see. It works in the game's own menus too: in the recipe station, the company delivery panel or a machine's menu, hover an item until the game shows its tooltip and right-click to pin the recipe that makes it. It works for items a recipe makes, and not on inventory slots (your own or the one beside a machine), where right-click is the game's own; the key follows the GamePinKey you set. Hold [b]Ctrl[/b] and right-click the same tooltip to open the production planner for that item (the same page as the Planner button), with the same rules; it follows the GamePlannerKey you set; clear GamePlannerKey to turn it off. Pinned windows can also be clicked and dragged while a game screen shows the mouse cursor (a machine's menu, the recipe station, the corporation terminal, the inventory), so you can unpin or move them there. Up to 8 stay on screen while you play and never block the game's own input. Pins either tile (a neat column, wrapping to the side with room, with a gap you set from 1 to 50 pixels) or cascade (title bars stacked), whichever you choose in the config. While the Codex ([b]Shift+N[/b]), the mod loader window (F2) or the Escape menu is open, drag any pin to where you want the stack; the whole group follows it, and the spot is remembered per arrangement. Pins always stay fully on screen at any resolution or font scale, and a saved spot is re-fitted when the screen size changes. Click a pin to bring it to the front. Set [b]PinGrouping[/b] to Ungrouped to move every pin on its own: dragging one never moves another, and a new pin appears where the arrangement would put it next to the last one (or the next free spot if that is taken). Switching to Ungrouped leaves the pins where they are; switching back snaps them under the first pin. The group stays centered along its edge (turn that off with [b]PinCentering[/b]) and re-centers when a pin is added or removed; with centering on, dragging any pin moves the group only toward or away from the edge. Changing the pin layout carries the pins over: Right and Left mirror each other, Top lines them up centered across the top, and pins glide to their new spot instead of jumping. Pins are saved when you pin or unpin one and come back, in the same order and at the same spots, the next time the game starts once a save has loaded (also after a RELOAD); they are saved for the game, not per save, and all eight are kept however long their names. A recipe the game no longer has is dropped. Clear in the config's Saved state row only resets positions and leaves the pins as they are. The X at the right end of a pin's title bar unpins it (shown while the Codex, the Escape menu or a game screen with the cursor is open). The minimize button left of the X collapses the pin to its title bar, shows a down chevron (v) while collapsed, and opens it again; each pin's state is saved with the pins. Hold [b]Ctrl[/b] and Ctrl + X unpins every pin, while Ctrl + the minimize button collapses every pin, or opens them all when every pin is already collapsed.
 
 [img]https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/images/codex-pinned-cards.png[/img]
 [img]https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/images/codex-launch-planner.png[/img]
@@ -140,6 +153,7 @@ Config file:
 [*]Enabled — turn the plugin on or off (default: true)
 [*]SearchKey — key that opens the search box (default: N)
 [*]CodexKey — key that opens and closes the full Codex window (default: Shift+N)
+[*]EscapeCloses — whether Esc closes the full Codex window; Esc always closes the search box (default: true)
 [*]GamePinKey — key that pins the item in the game's open item tooltip (default: RightMouseButton)
 [*]GamePlannerKey — key that opens the planner for the item in the game's open item tooltip (default: Ctrl+RightMouseButton)
 [*]Planner — which planner the Planner button opens (default: StarRupture Planner), a dropdown
@@ -151,7 +165,7 @@ Config file:
 [*]PinCentering — keep the pins centered along their edge (default: true)
 [/list]
 
-The keys can be changed on the ModLoader config page (F2), where the choices above are dropdowns. The page's [b]Saved state[/b] row has a [b]Clear[/b] button that puts the search box back in the centre and the pins back on their edge; your pinned recipes are kept.
+The keys can be changed on the ModLoader config page (F2), where the choices above are dropdowns. The page's [b]Saved state[/b] row has a [b]Clear[/b] button that puts the search box back in the centre at its default width and the pins back on their edge; your pinned recipes are kept.
 
 [line]
 
